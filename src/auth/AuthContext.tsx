@@ -4,6 +4,7 @@ import { profileApi, toUser } from '../api/endpoints';
 import { resetTo } from '../nav/navigation';
 import { User } from '../api/types';
 import { clearSession, loadSession, saveSession } from './sessionStorage';
+import { initAppConfig } from '../config';
 
 type AuthContextValue = {
   token: string | null;
@@ -31,23 +32,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   userRef.current = user;
 
   useEffect(() => {
-    configureAuthClient({
-      getRefreshToken: () => refreshTokenRef.current,
-      onTokensRefreshed: (accessToken, newRefreshToken) => {
-        setToken(accessToken);
-        setRefreshToken(newRefreshToken);
-        if (userRef.current) {
-          saveSession({ accessToken, refreshToken: newRefreshToken, user: userRef.current });
-        }
-      },
-      onSessionExpired: () => {
-        setToken(null);
-        setRefreshToken(null);
-        setUser(null);
-        clearSession();
-        resetTo('Login');
-      },
-    });
+    (async () => {
+      await initAppConfig();
+      configureAuthClient({
+        getRefreshToken: () => refreshTokenRef.current,
+        onTokensRefreshed: (accessToken, newRefreshToken) => {
+          setToken(accessToken);
+          setRefreshToken(newRefreshToken);
+          if (userRef.current) {
+            saveSession({ accessToken, refreshToken: newRefreshToken, user: userRef.current });
+          }
+        },
+        onSessionExpired: () => {
+          setToken(null);
+          setRefreshToken(null);
+          setUser(null);
+          clearSession();
+          resetTo('Login');
+        },
+      });
+    })();
   }, []);
 
   useEffect(() => {

@@ -7,6 +7,9 @@ type Env = 'dev' | 'staging' | 'prod';
 // locally, so .env.dev intentionally leaves API_URL blank.
 const LOCAL_API_URL = `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:4000`;
 
+// Remote config URL - change this to switch config source without release
+const REMOTE_CONFIG_URL = 'https://config.splitkaro.in/app-config.json';
+
 function assertEnv(value: string | undefined): Env {
   const normalized = value?.trim().toLowerCase();
   if (normalized === 'dev' || normalized === 'staging' || normalized === 'prod') return normalized;
@@ -19,11 +22,31 @@ if (env !== 'dev' && !Config.API_URL) {
   throw new Error(`API_URL is missing from .env.${env} — refusing to start against an unset backend.`);
 }
 
+// Build-time/default API URL
+const buildTimeApiUrl = Config.API_URL || LOCAL_API_URL;
+
 export const AppConfig = {
   env,
-  apiUrl: Config.API_URL || LOCAL_API_URL,
+  apiUrl: buildTimeApiUrl,
   enableLogs: Config.ENABLE_LOGS === 'true',
   // Not yet set for staging/prod — see .env.dev. Google sign-in is disabled
   // wherever this is unset (src/auth/googleAuth.ts).
   googleClientId: Config.GOOGLE_CLIENT_ID || undefined,
 };
+
+/** Initialize app config by fetching remote config if available. */
+export async function initAppConfig(): Promise<void> {
+  if (env === 'dev') return; // Skip remote config for dev local testing
+
+  try {
+    const res = await fetch(REMOTE_CONFIG_URL);
+    if (res.ok) {
+      const { apiUrl } = (await res.json()) as { apiUrl?: string };
+      if (apiUrl) {
+        AppConfig.apiUrl = apiUrl;
+      }
+    }
+  } catch {
+    // Network error or invalid config — fall back to build-time value
+  }
+}
