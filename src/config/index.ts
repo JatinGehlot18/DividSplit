@@ -8,7 +8,7 @@ type Env = 'dev' | 'staging' | 'prod';
 const LOCAL_API_URL = `http://${Platform.OS === 'android' ? '10.0.2.2' : 'localhost'}:4000`;
 
 // Remote config URL - change this to switch config source without release
-const REMOTE_CONFIG_URL = 'https://config.splitkaro.in/app-config.json';
+const REMOTE_CONFIG_URL = 'https://splitkaro-static.jatin-gehlot18.workers.dev/config/root_config.json';
 
 function assertEnv(value: string | undefined): Env {
   const normalized = value?.trim().toLowerCase();
